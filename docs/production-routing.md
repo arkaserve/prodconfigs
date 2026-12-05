@@ -9,9 +9,10 @@ access token, permits only student-facing API paths, and forwards the same beare
 Python at `127.0.0.1:8001`. Python independently validates the JWT against Supabase JWKS.
 Neither backend should bind to a public interface.
 
-The Nginx include snippet is `nginx/users-api-location.conf`; include it inside the existing
-TLS server block for `api.arkaserve.com`. It strips `/users/` so Express receives `/api/python/...`.
-Do not create a public Nginx route to port 8001.
+The Nginx include snippets are `nginx/users-api-location.conf` and
+`nginx/admin-api-locations.conf`; include them inside the existing TLS server block for
+`api.arkaserve.com`. They strip `/users/`, `/author/`, and `/superadmin/` before forwarding to
+the corresponding Node services. Do not create a public Nginx route to Python port 8001.
 
 ## Live changes still required
 
