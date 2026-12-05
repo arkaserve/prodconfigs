@@ -72,12 +72,34 @@ continues through its existing OCI helper. Keep each app's service credentials
 in its environment and use separate values for development and production.
 Do not store generated user JWTs here; those are short-lived runtime tokens.
 
-Frontend static build settings remain in Vercel, since `mocktest-user` is hosted
-there. Vercel credentials and frontend-only build variables should stay in the
-Vercel project. The backend CORS origin and backend secrets are controlled here.
+Frontend public build settings are maintained in
+`config/production/mocktest-user.json` and loaded from this repository by the
+frontend's GitHub Actions workflow. The Vercel token and project IDs remain
+encrypted GitHub Environment secrets in the frontend repository; never put
+them in this public repository or in the browser bundle.
 
 The frontend-safe Python Postman collection is
 `handoff/MockTest-Frontend-Python-via-Node-Proxy.postman_collection.json`.
 It uses `/users/api/python` and excludes admin/super-admin operations. The Node
 users collection is in the `mocktest-node-users` application repository under
 `postman/`.
+## MockTest user frontend
+
+`config/production/mocktest-user.json` is the public build configuration for
+`arkaserve/mocktest-user`. Its Supabase key is a publishable browser key; never
+put a Supabase secret/service-role key in a Vite `VITE_*` variable or this repo.
+The app frontend deployment is manual from the `mocktest-user` Actions tab using
+`.github/workflows/deploy-vercel-production.yml` on `main`.
+
+Create the `mocktest-user` Vercel project under the `arkaserve2` team, then add
+these values as **production environment secrets** in
+`arkaserve/mocktest-user` → Settings → Environments → `production`:
+`VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`. Keep the Vercel token
+out of Git and out of `prodconfigs`; the workflow reads only the public config
+file from this repository. Vercel project and domain setup must be completed
+before dispatching the workflow.
+
+The frontend points user authentication to the Node users API and Python API
+requests through its `/api/python` proxy. Those services must be live and healthy
+for end-to-end sign-in and exam flows. The Cashfree payment service is separate
+and is not covered by this frontend workflow.

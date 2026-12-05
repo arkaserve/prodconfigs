@@ -1,0 +1,24 @@
+{
+  "app": "mocktest-user",
+  "environment": "production",
+  "repository": "arkaserve/mocktest-user",
+  "default_ref": "main",
+  "hosting": "vercel",
+  "public_url": "https://prep.arkaserve.com",
+  "vercel_team": "arkaserve2",
+  "vercel_project": "mocktest-user",
+  "workflow": ".github/workflows/deploy-vercel-production.yml",
+  "build_variables": {
+    "VITE_SUPABASE_URL": "https://akumbbnjqnimfiqjcnve.supabase.co",
+    "VITE_SUPABASE_KEY": "sb_publishable_mUtXfwIGBg9tRKMnI7wPFA_XDFF77wq",
+    "VITE_API_URL": "https://api.arkaserve.com/users/api/python",
+    "VITE_ACCESS_API_URL": "https://api.arkaserve.com/users",
+    "VITE_AUTH_MODE": "server",
+    "VITE_APP_ENV": "production"
+  },
+  "github_environment_secrets": [
+    "VERCEL_TOKEN",
+    "VERCEL_ORG_ID",
+    "VERCEL_PROJECT_ID"
+  ]
+}
