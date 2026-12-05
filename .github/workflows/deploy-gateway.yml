@@ -1,0 +1,40 @@
+name: Deploy OCI API gateway
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type deploy-gateway to replace the old OCI web listener
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oci-production-gateway
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: inputs.confirm == 'deploy-gateway'
+    runs-on: [self-hosted, linux, oci-private-production]
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install gateway from production configuration
+        shell: bash
+        run: sudo -n /usr/local/sbin/deploy-mocktest-gateway
+      - name: Verify private route selection
+        shell: bash
+        run: |
+          set -euo pipefail
+          for route in users author superadmin; do
+            code="$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' -H 'Host: api.arkaserve.com' "http://127.0.0.1/$route/health")"
+            if [[ "$code" != 308 && "$code" != 301 ]]; then
+              echo "Unexpected HTTP redirect for $route: $code" >&2
+              exit 1
+            fi
+          done
+          systemctl is-active --quiet caddy

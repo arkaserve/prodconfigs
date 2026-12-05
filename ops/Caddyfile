@@ -1,0 +1,45 @@
+api.arkaserve.com {
+    encode gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+    }
+
+    @users path /users /users/*
+    handle @users {
+        uri strip_prefix /users
+        reverse_proxy 127.0.0.1:4000 {
+            header_up X-Forwarded-Prefix /users
+        }
+    }
+
+    @author path /author /author/*
+    handle @author {
+        uri strip_prefix /author
+        reverse_proxy 127.0.0.1:4001 {
+            header_up X-Forwarded-Prefix /author
+        }
+    }
+
+    @superadmin path /superadmin /superadmin/*
+    handle @superadmin {
+        uri strip_prefix /superadmin
+        reverse_proxy 127.0.0.1:4002 {
+            header_up X-Forwarded-Prefix /superadmin
+        }
+    }
+
+    handle {
+        respond "Not found" 404
+    }
+}
+
+pay.arkaserve.com {
+    encode gzip
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+    }
+    reverse_proxy 127.0.0.1:4003
+}
