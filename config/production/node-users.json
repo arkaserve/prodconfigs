@@ -1,0 +1,19 @@
+{
+  "app": "node-users",
+  "environment": "production",
+  "repository": "arkaserve/mocktest-node-users",
+  "default_ref": "main",
+  "runner": ["self-hosted", "linux", "oci-private-production"],
+  "public_url": "https://129-154-254-119.sslip.io/users",
+  "allowed_origins_variable": "NODE_USERS_ALLOWED_ORIGINS",
+  "cashfree_environment_variable": "NODE_USERS_CASHFREE_ENV",
+  "python_api_url": "http://127.0.0.1:8001",
+  "secrets": {
+    "SUPABASE_URL": "NODE_USERS_SUPABASE_URL",
+    "SUPABASE_SECRET_KEY": "NODE_USERS_SUPABASE_SECRET_KEY",
+    "SUPABASE_PUBLISHABLE_KEY": "NODE_USERS_SUPABASE_PUBLISHABLE_KEY",
+    "AUTH_STATE_SECRET": "NODE_USERS_AUTH_STATE_SECRET",
+    "CASHFREE_APP_ID": "NODE_USERS_CASHFREE_APP_ID",
+    "CASHFREE_SECRET_KEY": "NODE_USERS_CASHFREE_SECRET_KEY"
+  }
+}

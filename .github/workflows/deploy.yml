@@ -1,0 +1,121 @@
+name: Deploy application
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options: [production, development]
+      app:
+        description: Application
+        required: true
+        type: choice
+        options: [node-users]
+      source_ref:
+        description: Application branch, tag, or commit SHA
+        required: true
+        default: main
+        type: string
+      confirm:
+        description: Type deploy to continue
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}-${{ inputs.app }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-node-users:
+    if: inputs.app == 'node-users' && inputs.confirm == 'deploy'
+    runs-on: ${{ inputs.environment == 'production' && fromJSON('["self-hosted","linux","oci-private-production"]') || fromJSON('["self-hosted","linux","oci-private-development"]') }}
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Checkout configuration repository
+        uses: actions/checkout@v4
+
+      - name: Load selected app and environment configuration
+        id: config
+        shell: bash
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: |
+          set -euo pipefail
+          CONFIG="config/${TARGET_ENV}/node-users.json"
+          test -f "$CONFIG"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const config = JSON.parse(fs.readFileSync(`config/${process.env.TARGET_ENV}/node-users.json`, 'utf8'))
+          if (config.app !== 'node-users' || config.environment !== process.env.TARGET_ENV) throw new Error('App/environment config mismatch')
+          if (config.repository !== 'arkaserve/mocktest-node-users') throw new Error('Unexpected source repository')
+          if (process.env.TARGET_ENV === 'production' && !config.public_url.startsWith('https://')) throw new Error('Production URL must use HTTPS')
+          if (!/^[A-Za-z0-9._/-]+$/.test(process.env.SOURCE_REF)) throw new Error('Invalid source ref')
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `repository=${config.repository}\npublic_url=${config.public_url}\npython_api_url=${config.python_api_url}\n`)
+          NODE
+
+      - name: Checkout selected application revision
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.config.outputs.repository }}
+          ref: ${{ inputs.source_ref }}
+          path: app-source
+          persist-credentials: false
+
+      - name: Install production dependencies
+        working-directory: app-source
+        run: npm ci --omit=dev
+
+      - name: Deploy Node users service
+        working-directory: app-source
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.NODE_USERS_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.NODE_USERS_SUPABASE_SECRET_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NODE_USERS_SUPABASE_PUBLISHABLE_KEY }}
+          AUTH_STATE_SECRET: ${{ secrets.NODE_USERS_AUTH_STATE_SECRET }}
+          CASHFREE_APP_ID: ${{ secrets.NODE_USERS_CASHFREE_APP_ID }}
+          CASHFREE_SECRET_KEY: ${{ secrets.NODE_USERS_CASHFREE_SECRET_KEY }}
+          ALLOWED_ORIGINS: ${{ vars.NODE_USERS_ALLOWED_ORIGINS }}
+          NODE_USERS_PUBLIC_URL: ${{ steps.config.outputs.public_url }}
+          MAIN_API_URL: ${{ steps.config.outputs.python_api_url }}
+          SUPER_ADMIN_EMAILS: ${{ vars.NODE_USERS_SUPER_ADMIN_EMAILS }}
+          CASHFREE_ENV: ${{ vars.NODE_USERS_CASHFREE_ENV || 'sandbox' }}
+        run: |
+          set -euo pipefail
+          sudo -n true
+          nginx -t >/dev/null
+          NODE_ENV_FILE="$RUNNER_TEMP/mocktest-node-users-env.json"
+          trap 'rm -f "$NODE_ENV_FILE"' EXIT
+          APP_SHA="$(git -C "$GITHUB_WORKSPACE/app-source" rev-parse HEAD)"
+          export NODE_ENV_FILE
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const keys = ['SUPABASE_URL','SUPABASE_SECRET_KEY','SUPABASE_PUBLISHABLE_KEY','AUTH_STATE_SECRET','CASHFREE_APP_ID','CASHFREE_SECRET_KEY','ALLOWED_ORIGINS','NODE_USERS_PUBLIC_URL','MAIN_API_URL','SUPER_ADMIN_EMAILS','CASHFREE_ENV']
+          const values = Object.fromEntries(keys.map(k => [k, process.env[k] || '']))
+          const missing = keys.slice(0, 8).filter(k => !values[k].trim())
+          if (missing.length) throw new Error(`Missing secrets or variables in this GitHub Environment: ${missing.join(', ')}`)
+          fs.writeFileSync(process.env.NODE_ENV_FILE, JSON.stringify(values), {mode: 0o600})
+          NODE
+          sudo -n bash "$GITHUB_WORKSPACE/app-source/ops/deploy-oci.sh" "$GITHUB_WORKSPACE/app-source" "$APP_SHA" "$NODE_ENV_FILE" "$(node -p 'process.execPath')"
+
+      - name: Verify deployed service
+        shell: bash
+        env:
+          PUBLIC_URL: ${{ steps.config.outputs.public_url }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 10); do
+            if response="$(curl --silent --show-error --fail --max-time 10 "${PUBLIC_URL}/health")"; then
+              RESPONSE="$response" node --input-type=module -e "const x=JSON.parse(process.env.RESPONSE); if(!x.ok || x.service !== 'mocktest-node-users' || (x.missingConfig||[]).length) process.exit(1); console.log('Health check passed')"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo 'Public Node health check failed.'
+          exit 1

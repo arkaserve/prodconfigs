@@ -1,0 +1,13 @@
+{
+  "app": "python-api",
+  "environment": "production",
+  "repository": "arkaserve/mocktest-engine",
+  "default_ref": "main",
+  "runner": ["self-hosted", "linux", "oci-private-production"],
+  "public_url": "https://129-154-254-119.sslip.io",
+  "deployment_helper": "/usr/local/sbin/deploy-mocktest-engine",
+  "service_name": "mocktest-engine",
+  "nonsecret_environment": {
+    "FLASK_ENV": "production"
+  }
+}
