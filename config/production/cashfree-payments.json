@@ -35,5 +35,7 @@
     "SUPER_ADMIN_EMAILS": "CASHFREE_PAYMENTS_SUPER_ADMIN_EMAILS",
     "ALLOWED_ORIGINS": "CASHFREE_PAYMENTS_ALLOWED_ORIGINS",
     "SUPABASE_URL": "CASHFREE_PAYMENTS_SUPABASE_URL"
-  }
+  },
+  "supabase_url": "https://akumbbnjqnimfiqjcnve.supabase.co",
+  "supabase_publishable_key": "sb_publishable_mUtXfwIGBg9tRKMnI7wPFA_XDFF77wq"
 }
