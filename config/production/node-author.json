@@ -1,0 +1,38 @@
+{
+  "app": "node-author",
+  "environment": "production",
+  "repository": "arkaserve/mocktest-node-author",
+  "default_ref": "main",
+  "hosting": "oci",
+  "deployment_state": "config-only-deployment-workflow-and-runtime-not-verified",
+  "runner": [
+    "self-hosted",
+    "linux",
+    "oci-private-production"
+  ],
+  "service_name": "mocktest-node-author",
+  "listen_host": "127.0.0.1",
+  "listen_port": 4000,
+  "public_url": "https://api.arkaserve.com/author",
+  "upstream_api_url": "https://api.arkaserve.com",
+  "secret_refs": {
+    "SUPABASE_SECRET_KEY": "NODE_AUTHOR_SUPABASE_SECRET_KEY",
+    "CA_API_ADMIN_KEY": "NODE_AUTHOR_CA_API_ADMIN_KEY",
+    "AUTH_STATE_SECRET": "NODE_AUTHOR_AUTH_STATE_SECRET",
+    "CASHFREE_SECRET_KEY": "NODE_AUTHOR_CASHFREE_SECRET_KEY",
+    "MAIN_API_ADMIN_KEY": "NODE_AUTHOR_MAIN_API_ADMIN_KEY",
+    "CASHFREE_APP_ID": "NODE_AUTHOR_CASHFREE_APP_ID"
+  },
+  "variable_refs": {
+    "ALLOW_SUBSCRIPTION_WRITES": "NODE_AUTHOR_ALLOW_SUBSCRIPTION_WRITES",
+    "MAIN_API_URL": "NODE_AUTHOR_MAIN_API_URL",
+    "SUPABASE_PUBLISHABLE_KEY": "NODE_AUTHOR_SUPABASE_PUBLISHABLE_KEY",
+    "CASHFREE_ENV": "NODE_AUTHOR_CASHFREE_ENV",
+    "PORT": "NODE_AUTHOR_PORT",
+    "SUPABASE_JWKS_URL": "NODE_AUTHOR_SUPABASE_JWKS_URL",
+    "CA_API_URL": "NODE_AUTHOR_CA_API_URL",
+    "SUPER_ADMIN_EMAILS": "NODE_AUTHOR_SUPER_ADMIN_EMAILS",
+    "ALLOWED_ORIGINS": "NODE_AUTHOR_ALLOWED_ORIGINS",
+    "SUPABASE_URL": "NODE_AUTHOR_SUPABASE_URL"
+  }
+}

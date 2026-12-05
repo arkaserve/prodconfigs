@@ -1,0 +1,21 @@
+{
+  "app": "mocktest-author",
+  "environment": "development",
+  "repository": "arkaserve/mocktest-author",
+  "default_ref": "main",
+  "hosting": "vercel",
+  "deployment_state": "template-only-no-development-deploy-workflow",
+  "public_url": "",
+  "vercel_team": "arkaserve2",
+  "vercel_project": "mocktest-author-development",
+  "workflow": "not-configured",
+  "build_variable_placeholders": {
+    "VITE_ACCESS_API_URL": "<set VITE_ACCESS_API_URL in the development GitHub Environment>",
+    "VITE_MAIN_SITE_URL": "<set VITE_MAIN_SITE_URL in the development GitHub Environment>"
+  },
+  "github_environment_secrets": [
+    "VERCEL_TOKEN",
+    "VERCEL_ORG_ID",
+    "VERCEL_PROJECT_ID"
+  ]
+}

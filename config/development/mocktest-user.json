@@ -1,0 +1,25 @@
+{
+  "app": "mocktest-user",
+  "environment": "development",
+  "repository": "arkaserve/mocktest-user",
+  "default_ref": "main",
+  "hosting": "vercel",
+  "deployment_state": "template-only-no-development-deploy-workflow",
+  "public_url": "",
+  "vercel_team": "arkaserve2",
+  "vercel_project": "mocktest-user-development",
+  "workflow": "not-configured",
+  "build_variable_placeholders": {
+    "VITE_SUPABASE_URL": "<set VITE_SUPABASE_URL in the development GitHub Environment>",
+    "VITE_SUPABASE_KEY": "<set VITE_SUPABASE_KEY in the development GitHub Environment>",
+    "VITE_API_URL": "<set VITE_API_URL in the development GitHub Environment>",
+    "VITE_ACCESS_API_URL": "<set VITE_ACCESS_API_URL in the development GitHub Environment>",
+    "VITE_AUTH_MODE": "<set VITE_AUTH_MODE in the development GitHub Environment>",
+    "VITE_APP_ENV": "<set VITE_APP_ENV in the development GitHub Environment>"
+  },
+  "github_environment_secrets": [
+    "VERCEL_TOKEN",
+    "VERCEL_ORG_ID",
+    "VERCEL_PROJECT_ID"
+  ]
+}

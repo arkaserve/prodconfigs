@@ -1,0 +1,38 @@
+{
+  "app": "cashfree-payments",
+  "environment": "development",
+  "repository": "arkaserve/cashfree-payments",
+  "default_ref": "main",
+  "hosting": "oci",
+  "deployment_state": "template-only-runner-and-deploy-workflow-not-verified",
+  "runner": [
+    "self-hosted",
+    "linux",
+    "oci-private-development"
+  ],
+  "service_name": "mocktest-cashfree-payments-dev",
+  "listen_host": "127.0.0.1",
+  "listen_port": 4000,
+  "public_url": "",
+  "upstream_api_url": "https://api.arkaserve.com",
+  "secret_refs": {
+    "SUPABASE_SECRET_KEY": "CASHFREE_PAYMENTS_SUPABASE_SECRET_KEY",
+    "CA_API_ADMIN_KEY": "CASHFREE_PAYMENTS_CA_API_ADMIN_KEY",
+    "AUTH_STATE_SECRET": "CASHFREE_PAYMENTS_AUTH_STATE_SECRET",
+    "CASHFREE_SECRET_KEY": "CASHFREE_PAYMENTS_CASHFREE_SECRET_KEY",
+    "MAIN_API_ADMIN_KEY": "CASHFREE_PAYMENTS_MAIN_API_ADMIN_KEY",
+    "CASHFREE_APP_ID": "CASHFREE_PAYMENTS_CASHFREE_APP_ID"
+  },
+  "variable_refs": {
+    "ALLOW_SUBSCRIPTION_WRITES": "CASHFREE_PAYMENTS_ALLOW_SUBSCRIPTION_WRITES",
+    "MAIN_API_URL": "CASHFREE_PAYMENTS_MAIN_API_URL",
+    "SUPABASE_PUBLISHABLE_KEY": "CASHFREE_PAYMENTS_SUPABASE_PUBLISHABLE_KEY",
+    "CASHFREE_ENV": "CASHFREE_PAYMENTS_CASHFREE_ENV",
+    "PORT": "CASHFREE_PAYMENTS_PORT",
+    "SUPABASE_JWKS_URL": "CASHFREE_PAYMENTS_SUPABASE_JWKS_URL",
+    "CA_API_URL": "CASHFREE_PAYMENTS_CA_API_URL",
+    "SUPER_ADMIN_EMAILS": "CASHFREE_PAYMENTS_SUPER_ADMIN_EMAILS",
+    "ALLOWED_ORIGINS": "CASHFREE_PAYMENTS_ALLOWED_ORIGINS",
+    "SUPABASE_URL": "CASHFREE_PAYMENTS_SUPABASE_URL"
+  }
+}

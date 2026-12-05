@@ -1,125 +1,37 @@
-# Production configuration control
+# MockTest deployment configuration
 
-This repository is the source of non-secret deployment configuration. Use
-GitHub Actions **Environments** in this repository for secret values. Do not
-put passwords, API keys, JWT signing material, private keys, or `.env` files in
-Git. GitHub Actions secrets are encrypted settings attached to this repository
-and environment; deployment jobs read them here.
+This repository is the versioned, app-by-app configuration catalog for the MockTest product. It contains no private credentials. Each manifest names the GitHub Actions Environment variable/secret that supplies a runtime value. Secret values belong in the protected GitHub Environment or OCI runtime secret store, never in Git or a frontend bundle.
 
 ## Layout
 
 ```text
 config/
-  production/
-    node-users.json
-    python-api.json
-  development/
-    node-users.json
-    python-api.json
+  production/     # production manifests for 8 apps
+  development/    # development manifests/templates for the same 8 apps
+handoff/          # credential-free API collections
 .github/workflows/deploy.yml
 ```
 
-Each app/environment JSON file contains public configuration, source repo,
-deployment target, and a map of environment variable names to the corresponding
-GitHub Environment secret or variable names. Secret *names* are safe to review;
-secret *values* belong only in GitHub Settings → Environments.
+Apps: `mocktest-user`, `mocktest-author`, `mocktest-superadmin` (Vercel frontends); `python-api`, `node-users`, `node-author`, `node-superadmin`, and `cashfree-payments` (OCI backend services).
 
-## GitHub setup
+## Secret source and rotation
 
-Create GitHub Environments in this repository named `production` and
-`development`. Add required credentials as environment secrets (never as files
-or checked-in values). Add non-secret values such as allowed frontend origins
-as environment variables. Restrict production deployment with required
-reviewers and a deployment branch rule for `main`.
+Backend manifests use `secret_refs` / `variable_refs`. The right-hand side is the exact secret or variable name expected in the matching `production` or `development` GitHub Environment. Put credentials in `arkaserve/prodconfigs` → Settings → Environments → the matching environment. OCI deployments must transfer values from the protected Action environment to the VM through a restrictive temporary file/secret mechanism and remove temporary material after deploy. Never commit `.env`, private keys, Supabase secret/service-role keys, JWT signing keys, Cashfree credentials, or AI provider keys.
 
-For `production`, the Node workflow expects these GitHub Environment secrets:
-`NODE_USERS_SUPABASE_URL`, `NODE_USERS_SUPABASE_SECRET_KEY`,
-`NODE_USERS_SUPABASE_PUBLISHABLE_KEY`, `NODE_USERS_AUTH_STATE_SECRET`,
-`NODE_USERS_CASHFREE_APP_ID`, and `NODE_USERS_CASHFREE_SECRET_KEY`. Set
-`NODE_USERS_ALLOWED_ORIGINS`, `NODE_USERS_CASHFREE_ENV`, and optionally
-`NODE_USERS_SUPER_ADMIN_EMAILS` as environment variables.
+Vercel access credentials are scoped to each frontend repository's `production` environment because those app workflows execute in those repositories. They are the encrypted secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`; do not put the token in this repo. Rotate the token in each frontend repository's production environment. The Supabase publishable key in the user frontend manifest is intentionally public and is embedded in browser code; it grants no admin access. Supabase secret keys must only be used server-side.
 
-The Python manifest records its server-side secret names for inventory. The
-existing Python deployment still uses the helper already installed on OCI;
-its runtime environment has not yet been migrated to read secrets from this
-repository. Do not assume the Python secret entries are active until that
-runtime wiring is done.
+## Deployment status
 
-The production OCI runner must be registered with labels
-`self-hosted`, `linux`, and `oci-private-production`. Keep its network access
-limited to the OCI host and deployment services. The deployment workflow checks
-out the selected application repository at the requested ref and invokes that
-application's deployment mechanism; it does not copy credentials into the
-application repository.
-If the runner is repository-scoped or restricted by a runner group, grant this
-`prodconfigs` repository access to it before dispatching a workflow.
+The three frontend production manifests match their manually dispatched Vercel workflows. They were deployed successfully by GitHub Actions, but custom domain, API reachability, and end-to-end login still require separate verification. Development frontend entries are templates; development Vercel projects/workflows are not configured.
 
-## How to deploy
+The existing central OCI workflow currently deploys only `node-users`. Python has an existing OCI helper/service, but this repository has not completed runtime secret migration for it. The `node-author`, `node-superadmin`, and `cashfree-payments` manifests are configuration contracts only; their OCI deploy workflows, runner access, routes, and health checks are not verified. Do not dispatch them as if they were deploy-ready.
 
-After the workflow is installed on the default branch, open this repository's
-Actions tab → **Deploy application** → **Run workflow**. Select the environment
-and app, enter a branch or commit SHA, and enter `deploy` in the confirmation
-field. Config-only changes are loaded from this repository on each run, so a
-secret/config update can be rolled out without a source-code commit in the app
-repository.
+Production API URLs are intended routing values, not a guarantee that DNS/proxy routes are live. The API DNS/proxy and OCI services must be verified before exposing the frontends as end-to-end ready. OCI is the only cloud deployment target; no AWS/EC2 deployment is configured here.
 
-## Current scope and safety
+## Manual deployment
 
-The manifests are an inventory and configuration contract. The initial
-production Node users deployment is wired to the OCI self-hosted runner and
-the `ops/deploy-oci.sh` script in `mocktest-node-users`. Python deployment
-continues through its existing OCI helper. Keep each app's service credentials
-in its environment and use separate values for development and production.
-Do not store generated user JWTs here; those are short-lived runtime tokens.
+For an app with a deployment workflow, use its GitHub Actions tab and select **Run workflow**. Select the target environment/app/ref where provided and enter the exact confirmation value requested. Production workflows must remain manually dispatched and limited to `main`. A manifest by itself does not deploy an application; the workflow must explicitly consume it and implement a verified deployment path.
 
-Frontend public build settings are maintained in
-`config/production/mocktest-user.json` and loaded from this repository by the
-frontend's GitHub Actions workflow. The Vercel token and project IDs remain
-encrypted GitHub Environment secrets in the frontend repository; never put
-them in this public repository or in the browser bundle.
+## Secret inventory
 
-The frontend-safe Python Postman collection is
-`handoff/MockTest-Frontend-Python-via-Node-Proxy.postman_collection.json`.
-It uses `/users/api/python` and excludes admin/super-admin operations. The Node
-users collection is in the `mocktest-node-users` application repository under
-`postman/`.
-## MockTest user frontend
-
-`config/production/mocktest-user.json` is the public build configuration for
-`arkaserve/mocktest-user`. Its Supabase key is a publishable browser key; never
-put a Supabase secret/service-role key in a Vite `VITE_*` variable or this repo.
-The app frontend deployment is manual from the `mocktest-user` Actions tab using
-`.github/workflows/deploy-vercel-production.yml` on `main`.
-
-Create the `mocktest-user` Vercel project under the `arkaserve2` team, then add
-these values as **production environment secrets** in
-`arkaserve/mocktest-user` → Settings → Environments → `production`:
-`VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`. Keep the Vercel token
-out of Git and out of `prodconfigs`; the workflow reads only the public config
-file from this repository. Vercel project and domain setup must be completed
-before dispatching the workflow.
-
-The frontend points user authentication to the Node users API and Python API
-requests through its `/api/python` proxy. Those services must be live and healthy
-for end-to-end sign-in and exam flows. The Cashfree payment service is separate
-and is not covered by this frontend workflow.
-
-## MockTest author and super-admin frontends
-
-The author and super-admin React apps are separate Vercel production projects:
-`config/production/mocktest-author.json` and
-`config/production/mocktest-superadmin.json` hold their public build settings.
-Each repository deploys only through its manual production GitHub Actions
-workflow from `main`; do not enable Vercel Git push deployments. Configure the
-Vercel projects under the `arkaserve2` team with the names in each manifest,
-then add `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` as encrypted
-`production` environment secrets in that app's GitHub repository.
-
-The intended URLs are `prep.arkaserve.com` for users,
-`author.prep.arkaserve.com` for authors, and
-`superadmin.prep.arkaserve.com` for super admins. Keep these Vercel domains and
-their DNS records unchanged until each project has a successful Actions
-deployment and Vercel provides the target records. Author and super-admin
-frontends use the corresponding Node API paths on `api.arkaserve.com`; those
-API services and DNS routing must be live before login or exam writing can
-work.
+See the `secret_refs` object in each backend manifest. Values that are not yet populated should be created separately per environment, using distinct development and production credentials. Keep Cashfree sandbox credentials in development and live credentials in production. Never reuse an admin or service key in browser apps.

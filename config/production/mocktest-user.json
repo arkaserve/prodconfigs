@@ -4,6 +4,7 @@
   "repository": "arkaserve/mocktest-user",
   "default_ref": "main",
   "hosting": "vercel",
+  "deployment_state": "workflow-enabled-domain-and-api-verification-pending",
   "public_url": "https://prep.arkaserve.com",
   "vercel_team": "arkaserve2",
   "vercel_project": "mocktest-user",

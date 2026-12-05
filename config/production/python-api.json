@@ -3,16 +3,26 @@
   "environment": "production",
   "repository": "arkaserve/mocktest-engine",
   "default_ref": "main",
-  "runner": ["self-hosted", "linux", "oci-private-production"],
+  "hosting": "oci",
+  "deployment_state": "existing-service-config-migration-not-complete",
+  "runner": [
+    "self-hosted",
+    "linux",
+    "oci-private-production"
+  ],
   "public_url": "https://129-154-254-119.sslip.io",
   "deployment_helper": "/usr/local/sbin/deploy-mocktest-engine",
   "service_name": "mocktest-engine",
-  "secrets": {
-    "SUPABASE_URL": "PYTHON_SUPABASE_URL",
+  "listen_host": "127.0.0.1",
+  "listen_port": 8001,
+  "secret_refs": {
+    "SUPABASE_KEY": "PYTHON_SUPABASE_KEY",
     "ADMIN_SECRET_KEY": "PYTHON_ADMIN_SECRET_KEY",
-    "ANTHROPIC_API_KEY": "PYTHON_ANTHROPIC_API_KEY"
+    "ANTHROPIC_API_KEY": "PYTHON_ANTHROPIC_API_KEY",
+    "GROQ_API_KEY": "PYTHON_GROQ_API_KEY"
   },
-  "variables": {
+  "variable_refs": {
+    "SUPABASE_URL": "PYTHON_SUPABASE_URL",
     "ALLOWED_ORIGINS": "PYTHON_ALLOWED_ORIGINS",
     "ENV": "production"
   }

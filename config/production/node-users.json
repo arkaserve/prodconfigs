@@ -3,17 +3,36 @@
   "environment": "production",
   "repository": "arkaserve/mocktest-node-users",
   "default_ref": "main",
-  "runner": ["self-hosted", "linux", "oci-private-production"],
-  "public_url": "https://129-154-254-119.sslip.io/users",
-  "allowed_origins_variable": "NODE_USERS_ALLOWED_ORIGINS",
-  "cashfree_environment_variable": "NODE_USERS_CASHFREE_ENV",
-  "python_api_url": "http://127.0.0.1:8001",
-  "secrets": {
-    "SUPABASE_URL": "NODE_USERS_SUPABASE_URL",
+  "hosting": "oci",
+  "deployment_state": "config-only-deployment-workflow-and-runtime-not-verified",
+  "runner": [
+    "self-hosted",
+    "linux",
+    "oci-private-production"
+  ],
+  "service_name": "mocktest-node-users",
+  "listen_host": "127.0.0.1",
+  "listen_port": 4000,
+  "public_url": "https://api.arkaserve.com/users",
+  "upstream_api_url": "http://127.0.0.1:8001",
+  "secret_refs": {
     "SUPABASE_SECRET_KEY": "NODE_USERS_SUPABASE_SECRET_KEY",
-    "SUPABASE_PUBLISHABLE_KEY": "NODE_USERS_SUPABASE_PUBLISHABLE_KEY",
+    "CA_API_ADMIN_KEY": "NODE_USERS_CA_API_ADMIN_KEY",
     "AUTH_STATE_SECRET": "NODE_USERS_AUTH_STATE_SECRET",
-    "CASHFREE_APP_ID": "NODE_USERS_CASHFREE_APP_ID",
-    "CASHFREE_SECRET_KEY": "NODE_USERS_CASHFREE_SECRET_KEY"
+    "CASHFREE_SECRET_KEY": "NODE_USERS_CASHFREE_SECRET_KEY",
+    "MAIN_API_ADMIN_KEY": "NODE_USERS_MAIN_API_ADMIN_KEY",
+    "CASHFREE_APP_ID": "NODE_USERS_CASHFREE_APP_ID"
+  },
+  "variable_refs": {
+    "ALLOW_SUBSCRIPTION_WRITES": "NODE_USERS_ALLOW_SUBSCRIPTION_WRITES",
+    "MAIN_API_URL": "NODE_USERS_MAIN_API_URL",
+    "SUPABASE_PUBLISHABLE_KEY": "NODE_USERS_SUPABASE_PUBLISHABLE_KEY",
+    "CASHFREE_ENV": "NODE_USERS_CASHFREE_ENV",
+    "PORT": "NODE_USERS_PORT",
+    "SUPABASE_JWKS_URL": "NODE_USERS_SUPABASE_JWKS_URL",
+    "CA_API_URL": "NODE_USERS_CA_API_URL",
+    "SUPER_ADMIN_EMAILS": "NODE_USERS_SUPER_ADMIN_EMAILS",
+    "ALLOWED_ORIGINS": "NODE_USERS_ALLOWED_ORIGINS",
+    "SUPABASE_URL": "NODE_USERS_SUPABASE_URL"
   }
 }
