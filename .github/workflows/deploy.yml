@@ -104,7 +104,7 @@ jobs:
       - name: Verify loopback health
         shell: bash
         env:
-          SERVICE: ${{ steps.config.outputs.service }}
+          SERVICE: ${{ inputs.app == 'cashfree-payments' && 'cashfree-payments' || steps.config.outputs.service }}
           PORT: ${{ steps.config.outputs.port }}
         run: |
           set -euo pipefail
