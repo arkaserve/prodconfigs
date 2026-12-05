@@ -1,0 +1,32 @@
+{
+  "info": {
+    "_postman_id": "f3b94f5e-faea-4bf0-80ee-7bdba92712a7",
+    "name": "MockTest Python API (Frontend via Node Proxy)",
+    "description": "Frontend-safe Python API calls through the Node users gateway. Uses the same Supabase user access token. Admin and super-admin diagnostics/mutations are intentionally excluded. Generated test sessions are in worker memory and may not survive multi-worker routing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {"type":"bearer","bearer":[{"key":"token","value":"{{accessToken}}","type":"string"}]},
+  "variable": [
+    {"key":"baseUrl","value":"https://129-154-254-119.sslip.io/users/api/python","type":"string"},
+    {"key":"accessToken","value":"","type":"string"},
+    {"key":"exam","value":"bank_clerk_prelims","type":"string"},
+    {"key":"testId","value":"","type":"string"},
+    {"key":"topic","value":"profit_loss","type":"string"}
+  ],
+  "item": [
+    {"name":"Public read-only","item":[
+      {"name":"Health","request":{"method":"GET","auth":{"type":"noauth"},"url":{"raw":"{{baseUrl}}/","host":["{{baseUrl}}"],"path":[""]}}},
+      {"name":"List exams","request":{"method":"GET","auth":{"type":"noauth"},"url":{"raw":"{{baseUrl}}/exams","host":["{{baseUrl}}"],"path":["exams"]}}},
+      {"name":"Question count","request":{"method":"GET","auth":{"type":"noauth"},"url":{"raw":"{{baseUrl}}/questions/count","host":["{{baseUrl}}"],"path":["questions","count"]}}},
+      {"name":"Exam blueprint","request":{"method":"GET","auth":{"type":"noauth"},"url":{"raw":"{{baseUrl}}/exams/{{exam}}/blueprint","host":["{{baseUrl}}"],"path":["exams","{{exam}}","blueprint"]}}}
+    ]},
+    {"name":"Authenticated user API","description":"Requires a valid Supabase ES256 user access token in accessToken.","item":[
+      {"name":"Generate topic test","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"section\": \"numerical_ability\",\n  \"topic\": \"{{topic}}\",\n  \"count\": 5,\n  \"exam\": \"{{exam}}\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{baseUrl}}/tests/topic","host":["{{baseUrl}}"],"path":["tests","topic"]}},"description":"May generate a test session in worker memory."},
+      {"name":"Get test","request":{"method":"GET","url":{"raw":"{{baseUrl}}/tests/{{testId}}","host":["{{baseUrl}}"],"path":["tests","{{testId}}"]}}},
+      {"name":"Submit test","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"test_id\": \"{{testId}}\",\n  \"answers\": {},\n  \"time_spent\": {}\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{baseUrl}}/tests/submit","host":["{{baseUrl}}"],"path":["tests","submit"]}},"description":"Writes a test result for this account. Use intentionally."},
+      {"name":"List topic concepts","request":{"method":"GET","url":{"raw":"{{baseUrl}}/concepts/{{topic}}","host":["{{baseUrl}}"],"path":["concepts","{{topic}}"]}}},
+      {"name":"Get topic formulas","request":{"method":"GET","url":{"raw":"{{baseUrl}}/formulas/{{topic}}","host":["{{baseUrl}}"],"path":["formulas","{{topic}}"]}}},
+      {"name":"Get data interpretation set","request":{"method":"GET","url":{"raw":"{{baseUrl}}/di/set","host":["{{baseUrl}}"],"path":["di","set"]}}}
+    ]}
+  ]
+}

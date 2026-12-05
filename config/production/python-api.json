@@ -7,7 +7,13 @@
   "public_url": "https://129-154-254-119.sslip.io",
   "deployment_helper": "/usr/local/sbin/deploy-mocktest-engine",
   "service_name": "mocktest-engine",
-  "nonsecret_environment": {
-    "FLASK_ENV": "production"
+  "secrets": {
+    "SUPABASE_URL": "PYTHON_SUPABASE_URL",
+    "ADMIN_SECRET_KEY": "PYTHON_ADMIN_SECRET_KEY",
+    "ANTHROPIC_API_KEY": "PYTHON_ANTHROPIC_API_KEY"
+  },
+  "variables": {
+    "ALLOWED_ORIGINS": "PYTHON_ALLOWED_ORIGINS",
+    "ENV": "production"
   }
 }

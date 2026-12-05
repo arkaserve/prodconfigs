@@ -32,12 +32,27 @@ or checked-in values). Add non-secret values such as allowed frontend origins
 as environment variables. Restrict production deployment with required
 reviewers and a deployment branch rule for `main`.
 
+For `production`, the Node workflow expects these GitHub Environment secrets:
+`NODE_USERS_SUPABASE_URL`, `NODE_USERS_SUPABASE_SECRET_KEY`,
+`NODE_USERS_SUPABASE_PUBLISHABLE_KEY`, `NODE_USERS_AUTH_STATE_SECRET`,
+`NODE_USERS_CASHFREE_APP_ID`, and `NODE_USERS_CASHFREE_SECRET_KEY`. Set
+`NODE_USERS_ALLOWED_ORIGINS`, `NODE_USERS_CASHFREE_ENV`, and optionally
+`NODE_USERS_SUPER_ADMIN_EMAILS` as environment variables.
+
+The Python manifest records its server-side secret names for inventory. The
+existing Python deployment still uses the helper already installed on OCI;
+its runtime environment has not yet been migrated to read secrets from this
+repository. Do not assume the Python secret entries are active until that
+runtime wiring is done.
+
 The production OCI runner must be registered with labels
 `self-hosted`, `linux`, and `oci-private-production`. Keep its network access
 limited to the OCI host and deployment services. The deployment workflow checks
 out the selected application repository at the requested ref and invokes that
 application's deployment mechanism; it does not copy credentials into the
 application repository.
+If the runner is repository-scoped or restricted by a runner group, grant this
+`prodconfigs` repository access to it before dispatching a workflow.
 
 ## How to deploy
 
@@ -60,3 +75,9 @@ Do not store generated user JWTs here; those are short-lived runtime tokens.
 Frontend static build settings remain in Vercel, since `mocktest-user` is hosted
 there. Vercel credentials and frontend-only build variables should stay in the
 Vercel project. The backend CORS origin and backend secrets are controlled here.
+
+The frontend-safe Python Postman collection is
+`handoff/MockTest-Frontend-Python-via-Node-Proxy.postman_collection.json`.
+It uses `/users/api/python` and excludes admin/super-admin operations. The Node
+users collection is in the `mocktest-node-users` application repository under
+`postman/`.

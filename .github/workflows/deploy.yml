@@ -71,6 +71,10 @@ jobs:
         working-directory: app-source
         run: npm ci --omit=dev
 
+      - name: Verify Node service and proxy authorization tests
+        working-directory: app-source
+        run: npm test
+
       - name: Deploy Node users service
         working-directory: app-source
         shell: bash
