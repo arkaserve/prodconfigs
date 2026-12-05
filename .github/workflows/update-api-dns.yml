@@ -1,0 +1,59 @@
+name: Point API DNS to OCI
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type switch-api-to-oci to update api.arkaserve.com
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-api-dns-production
+  cancel-in-progress: false
+
+jobs:
+  update-api-record:
+    if: inputs.confirm == 'switch-api-to-oci'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update only the API A record
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ZONE_ID: 813858c1d02e6648fbd187c56622d701
+          TARGET_IP: 129.154.254.119
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN}" ]]; then
+            echo 'Missing CLOUDFLARE_API_TOKEN repository secret.' >&2
+            exit 1
+          fi
+
+          records="$(curl --silent --show-error --fail \
+            --get "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/dns_records" \
+            --header "Authorization: Bearer ${CF_API_TOKEN}" \
+            --header 'Content-Type: application/json' \
+            --data-urlencode 'type=A' \
+            --data-urlencode 'name=api.arkaserve.com')"
+
+          record_id="$(jq -er '
+            if .success != true then error("Cloudflare API request failed") else .result end
+            | if length != 1 then error("Expected exactly one api.arkaserve.com A record") else .[0].id end
+          ' <<<"${records}")"
+          proxied="$(jq -r '.result[0].proxied' <<<"${records}")"
+          ttl="$(jq -er '.result[0].ttl' <<<"${records}")"
+
+          payload="$(jq -cn --arg ip "${TARGET_IP}" --argjson proxied "${proxied}" --argjson ttl "${ttl}" \
+            '{type:"A",name:"api.arkaserve.com",content:$ip,proxied:$proxied,ttl:$ttl}')"
+          updated="$(curl --silent --show-error --fail \
+            --request PUT "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/dns_records/${record_id}" \
+            --header "Authorization: Bearer ${CF_API_TOKEN}" \
+            --header 'Content-Type: application/json' \
+            --data "${payload}")"
+          jq -e --arg ip "${TARGET_IP}" '.success == true and .result.content == $ip' <<<"${updated}" >/dev/null
+          echo 'Updated api.arkaserve.com A record to OCI.'
+
