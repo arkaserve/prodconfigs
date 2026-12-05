@@ -12,8 +12,8 @@
   ],
   "service_name": "mocktest-cashfree-payments",
   "listen_host": "127.0.0.1",
-  "listen_port": 4000,
-  "public_url": "https://api.arkaserve.com/payments",
+  "listen_port": 4003,
+  "public_url": "https://pay.arkaserve.com",
   "upstream_api_url": "https://api.arkaserve.com",
   "secret_refs": {
     "SUPABASE_SECRET_KEY": "CASHFREE_PAYMENTS_SUPABASE_SECRET_KEY",

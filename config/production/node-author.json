@@ -12,7 +12,7 @@
   ],
   "service_name": "mocktest-node-author",
   "listen_host": "127.0.0.1",
-  "listen_port": 4000,
+  "listen_port": 4001,
   "public_url": "https://api.arkaserve.com/author",
   "upstream_api_url": "https://api.arkaserve.com",
   "secret_refs": {

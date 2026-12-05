@@ -12,7 +12,7 @@
   ],
   "service_name": "mocktest-node-superadmin",
   "listen_host": "127.0.0.1",
-  "listen_port": 4000,
+  "listen_port": 4002,
   "public_url": "https://api.arkaserve.com/superadmin",
   "upstream_api_url": "https://api.arkaserve.com",
   "secret_refs": {
