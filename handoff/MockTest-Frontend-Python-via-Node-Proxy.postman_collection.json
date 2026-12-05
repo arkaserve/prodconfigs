@@ -7,7 +7,7 @@
   },
   "auth": {"type":"bearer","bearer":[{"key":"token","value":"{{accessToken}}","type":"string"}]},
   "variable": [
-    {"key":"baseUrl","value":"https://129-154-254-119.sslip.io/users/api/python","type":"string"},
+    {"key":"baseUrl","value":"https://api.arkaserve.com/users/api/python","type":"string"},
     {"key":"accessToken","value":"","type":"string"},
     {"key":"exam","value":"bank_clerk_prelims","type":"string"},
     {"key":"testId","value":"","type":"string"},

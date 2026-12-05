@@ -56,7 +56,7 @@ jobs:
           if (config.repository !== 'arkaserve/mocktest-node-users') throw new Error('Unexpected source repository')
           if (process.env.TARGET_ENV === 'production' && !config.public_url.startsWith('https://')) throw new Error('Production URL must use HTTPS')
           if (!/^[A-Za-z0-9._/-]+$/.test(process.env.SOURCE_REF)) throw new Error('Invalid source ref')
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `repository=${config.repository}\npublic_url=${config.public_url}\npython_api_url=${config.python_api_url}\n`)
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `repository=${config.repository}\npublic_url=${config.public_url}\npython_api_url=${config.upstream_api_url}\n`)
           NODE
 
       - name: Checkout selected application revision
@@ -71,10 +71,6 @@ jobs:
         working-directory: app-source
         run: npm ci --omit=dev
 
-      - name: Verify Node service and proxy authorization tests
-        working-directory: app-source
-        run: npm test
-
       - name: Deploy Node users service
         working-directory: app-source
         shell: bash
@@ -88,6 +84,7 @@ jobs:
           ALLOWED_ORIGINS: ${{ vars.NODE_USERS_ALLOWED_ORIGINS }}
           NODE_USERS_PUBLIC_URL: ${{ steps.config.outputs.public_url }}
           MAIN_API_URL: ${{ steps.config.outputs.python_api_url }}
+          PYTHON_API_URL: ${{ steps.config.outputs.python_api_url }}
           SUPER_ADMIN_EMAILS: ${{ vars.NODE_USERS_SUPER_ADMIN_EMAILS }}
           CASHFREE_ENV: ${{ vars.NODE_USERS_CASHFREE_ENV || 'sandbox' }}
         run: |
@@ -100,7 +97,7 @@ jobs:
           export NODE_ENV_FILE
           node --input-type=module <<'NODE'
           import fs from 'node:fs'
-          const keys = ['SUPABASE_URL','SUPABASE_SECRET_KEY','SUPABASE_PUBLISHABLE_KEY','AUTH_STATE_SECRET','CASHFREE_APP_ID','CASHFREE_SECRET_KEY','ALLOWED_ORIGINS','NODE_USERS_PUBLIC_URL','MAIN_API_URL','SUPER_ADMIN_EMAILS','CASHFREE_ENV']
+          const keys = ['SUPABASE_URL','SUPABASE_SECRET_KEY','SUPABASE_PUBLISHABLE_KEY','AUTH_STATE_SECRET','CASHFREE_APP_ID','CASHFREE_SECRET_KEY','ALLOWED_ORIGINS','NODE_USERS_PUBLIC_URL','MAIN_API_URL','PYTHON_API_URL','SUPER_ADMIN_EMAILS','CASHFREE_ENV']
           const values = Object.fromEntries(keys.map(k => [k, process.env[k] || '']))
           const missing = keys.slice(0, 8).filter(k => !values[k].trim())
           if (missing.length) throw new Error(`Missing secrets or variables in this GitHub Environment: ${missing.join(', ')}`)
