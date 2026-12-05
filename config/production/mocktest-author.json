@@ -1,0 +1,20 @@
+{
+  "app": "mocktest-author",
+  "environment": "production",
+  "repository": "arkaserve/mocktest-author",
+  "default_ref": "main",
+  "hosting": "vercel",
+  "public_url": "https://author.prep.arkaserve.com",
+  "vercel_team": "arkaserve2",
+  "vercel_project": "mocktest-author",
+  "workflow": ".github/workflows/deploy-vercel-production.yml",
+  "build_variables": {
+    "VITE_ACCESS_API_URL": "https://api.arkaserve.com/author",
+    "VITE_MAIN_SITE_URL": "https://prep.arkaserve.com"
+  },
+  "github_environment_secrets": [
+    "VERCEL_TOKEN",
+    "VERCEL_ORG_ID",
+    "VERCEL_PROJECT_ID"
+  ]
+}

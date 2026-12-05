@@ -1,0 +1,20 @@
+{
+  "app": "mocktest-superadmin",
+  "environment": "production",
+  "repository": "arkaserve/mocktest-superadmin",
+  "default_ref": "main",
+  "hosting": "vercel",
+  "public_url": "https://superadmin.prep.arkaserve.com",
+  "vercel_team": "arkaserve2",
+  "vercel_project": "mocktest-superadmin",
+  "workflow": ".github/workflows/deploy-vercel-production.yml",
+  "build_variables": {
+    "VITE_ACCESS_API_URL": "https://api.arkaserve.com/superadmin",
+    "VITE_MAIN_SITE_URL": "https://prep.arkaserve.com"
+  },
+  "github_environment_secrets": [
+    "VERCEL_TOKEN",
+    "VERCEL_ORG_ID",
+    "VERCEL_PROJECT_ID"
+  ]
+}

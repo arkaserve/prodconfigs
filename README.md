@@ -103,3 +103,23 @@ The frontend points user authentication to the Node users API and Python API
 requests through its `/api/python` proxy. Those services must be live and healthy
 for end-to-end sign-in and exam flows. The Cashfree payment service is separate
 and is not covered by this frontend workflow.
+
+## MockTest author and super-admin frontends
+
+The author and super-admin React apps are separate Vercel production projects:
+`config/production/mocktest-author.json` and
+`config/production/mocktest-superadmin.json` hold their public build settings.
+Each repository deploys only through its manual production GitHub Actions
+workflow from `main`; do not enable Vercel Git push deployments. Configure the
+Vercel projects under the `arkaserve2` team with the names in each manifest,
+then add `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` as encrypted
+`production` environment secrets in that app's GitHub repository.
+
+The intended URLs are `prep.arkaserve.com` for users,
+`author.prep.arkaserve.com` for authors, and
+`superadmin.prep.arkaserve.com` for super admins. Keep these Vercel domains and
+their DNS records unchanged until each project has a successful Actions
+deployment and Vercel provides the target records. Author and super-admin
+frontends use the corresponding Node API paths on `api.arkaserve.com`; those
+API services and DNS routing must be live before login or exam writing can
+work.
