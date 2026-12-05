@@ -23,6 +23,8 @@ Do not create a public Nginx route to port 8001.
   the proxy route is verified. The checked-in Python Procfile now binds to loopback for OCI.
 - `pay.arkaserve.com` currently has no DNS record. Add an A record only after the Cashfree
   service is installed and ready on the OCI host; do not point it at Vercel or AWS.
+  Its Nginx include is `nginx/cashfree-payments-location.conf`; include it in the TLS server
+  block for `pay.arkaserve.com` to forward payment routes to loopback port 4003.
 - The `author.arkaserve.com` and `superadmin.arkaserve.com` Cloudflare CNAME records resolve to
   Vercel DNS, but Vercel reported they are linked to another account and require domain ownership
   verification. Add the exact TXT verification records Vercel issues, then attach the domains to
