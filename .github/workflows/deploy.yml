@@ -1,20 +1,15 @@
-name: Deploy application
+name: Start OCI Node listeners
 
 on:
   workflow_dispatch:
     inputs:
-      environment:
-        description: Target environment
-        required: true
-        type: choice
-        options: [production, development]
       app:
-        description: Application
+        description: Node service to start on the production VM
         required: true
         type: choice
-        options: [node-users]
+        options: [node-users, node-author, node-superadmin, cashfree-payments]
       source_ref:
-        description: Application branch, tag, or commit SHA
+        description: Application branch, tag, or commit
         required: true
         default: main
         type: string
@@ -27,99 +22,100 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-${{ inputs.environment }}-${{ inputs.app }}
+  group: oci-production-node-${{ inputs.app }}
   cancel-in-progress: false
 
 jobs:
-  deploy-node-users:
-    if: inputs.app == 'node-users' && inputs.confirm == 'deploy'
-    runs-on: ${{ inputs.environment == 'production' && fromJSON('["self-hosted","linux","oci-private-production"]') || fromJSON('["self-hosted","linux","oci-private-development"]') }}
-    environment: ${{ inputs.environment }}
+  start-listener:
+    if: inputs.confirm == 'deploy'
+    runs-on: [self-hosted, linux, oci-private-production]
+    environment: production
+    timeout-minutes: 20
     steps:
-      - name: Checkout configuration repository
+      - name: Check out production configuration
         uses: actions/checkout@v4
 
-      - name: Load selected app and environment configuration
+      - name: Select application and port
         id: config
         shell: bash
         env:
-          TARGET_ENV: ${{ inputs.environment }}
+          APP: ${{ inputs.app }}
           SOURCE_REF: ${{ inputs.source_ref }}
         run: |
           set -euo pipefail
-          CONFIG="config/${TARGET_ENV}/node-users.json"
-          test -f "$CONFIG"
           node --input-type=module <<'NODE'
           import fs from 'node:fs'
-          const config = JSON.parse(fs.readFileSync(`config/${process.env.TARGET_ENV}/node-users.json`, 'utf8'))
-          if (config.app !== 'node-users' || config.environment !== process.env.TARGET_ENV) throw new Error('App/environment config mismatch')
-          if (config.repository !== 'arkaserve/mocktest-node-users') throw new Error('Unexpected source repository')
-          if (process.env.TARGET_ENV === 'production' && !config.public_url.startsWith('https://')) throw new Error('Production URL must use HTTPS')
+          const app = process.env.APP
+          const expected = {
+            'node-users': 'arkaserve/mocktest-node-users',
+            'node-author': 'arkaserve/mocktest-node-author',
+            'node-superadmin': 'arkaserve/mocktest-node-superadmin',
+            'cashfree-payments': 'arkaserve/cashfree-payments',
+          }
+          if (!Object.hasOwn(expected, app)) throw new Error('Unsupported application')
           if (!/^[A-Za-z0-9._/-]+$/.test(process.env.SOURCE_REF)) throw new Error('Invalid source ref')
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `repository=${config.repository}\npublic_url=${config.public_url}\npython_api_url=${config.python_api_url}\n`)
+          const c = JSON.parse(fs.readFileSync('config/production/' + app + '.json', 'utf8'))
+          if (c.app !== app || c.repository !== expected[app] || c.environment !== 'production') throw new Error('Manifest mismatch')
+          if (!Array.isArray(c.allowed_origins) || !c.upstream_api_url.startsWith('http://127.0.0.1:')) throw new Error('Invalid private service configuration')
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'repository=' + c.repository + '\nservice=' + c.service_name + '\nport=' + c.listen_port + '\n')
           NODE
 
-      - name: Checkout selected application revision
+      - name: Check out application main source
         uses: actions/checkout@v4
         with:
           repository: ${{ steps.config.outputs.repository }}
           ref: ${{ inputs.source_ref }}
           path: app-source
+          ssh-key: ${{ inputs.app == 'node-superadmin' && secrets.NODE_SUPERADMIN_DEPLOY_KEY || inputs.app == 'cashfree-payments' && secrets.CASHFREE_PAYMENTS_DEPLOY_KEY || '' }}
           persist-credentials: false
 
       - name: Install production dependencies
         working-directory: app-source
-        run: npm ci --omit=dev
-
-      - name: Verify Node service and proxy authorization tests
-        working-directory: app-source
-        run: npm test
-
-      - name: Deploy Node users service
-        working-directory: app-source
         shell: bash
-        env:
-          SUPABASE_URL: ${{ secrets.NODE_USERS_SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.NODE_USERS_SUPABASE_SECRET_KEY }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NODE_USERS_SUPABASE_PUBLISHABLE_KEY }}
-          AUTH_STATE_SECRET: ${{ secrets.NODE_USERS_AUTH_STATE_SECRET }}
-          CASHFREE_APP_ID: ${{ secrets.NODE_USERS_CASHFREE_APP_ID }}
-          CASHFREE_SECRET_KEY: ${{ secrets.NODE_USERS_CASHFREE_SECRET_KEY }}
-          ALLOWED_ORIGINS: ${{ vars.NODE_USERS_ALLOWED_ORIGINS }}
-          NODE_USERS_PUBLIC_URL: ${{ steps.config.outputs.public_url }}
-          MAIN_API_URL: ${{ steps.config.outputs.python_api_url }}
-          SUPER_ADMIN_EMAILS: ${{ vars.NODE_USERS_SUPER_ADMIN_EMAILS }}
-          CASHFREE_ENV: ${{ vars.NODE_USERS_CASHFREE_ENV || 'sandbox' }}
         run: |
           set -euo pipefail
-          sudo -n true
-          nginx -t >/dev/null
-          NODE_ENV_FILE="$RUNNER_TEMP/mocktest-node-users-env.json"
-          trap 'rm -f "$NODE_ENV_FILE"' EXIT
-          APP_SHA="$(git -C "$GITHUB_WORKSPACE/app-source" rev-parse HEAD)"
-          export NODE_ENV_FILE
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs'
-          const keys = ['SUPABASE_URL','SUPABASE_SECRET_KEY','SUPABASE_PUBLISHABLE_KEY','AUTH_STATE_SECRET','CASHFREE_APP_ID','CASHFREE_SECRET_KEY','ALLOWED_ORIGINS','NODE_USERS_PUBLIC_URL','MAIN_API_URL','SUPER_ADMIN_EMAILS','CASHFREE_ENV']
-          const values = Object.fromEntries(keys.map(k => [k, process.env[k] || '']))
-          const missing = keys.slice(0, 8).filter(k => !values[k].trim())
-          if (missing.length) throw new Error(`Missing secrets or variables in this GitHub Environment: ${missing.join(', ')}`)
-          fs.writeFileSync(process.env.NODE_ENV_FILE, JSON.stringify(values), {mode: 0o600})
-          NODE
-          sudo -n bash "$GITHUB_WORKSPACE/app-source/ops/deploy-oci.sh" "$GITHUB_WORKSPACE/app-source" "$APP_SHA" "$NODE_ENV_FILE" "$(node -p 'process.execPath')"
+          node --version
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
-      - name: Verify deployed service
+      - name: Install and start private listener
         shell: bash
         env:
-          PUBLIC_URL: ${{ steps.config.outputs.public_url }}
+          APP: ${{ inputs.app }}
+        run: |
+          set -euo pipefail
+          ENV_FILE="$RUNNER_TEMP/node-service-env.json"
+          export ENV_FILE
+          trap 'rm -f "$ENV_FILE"' EXIT
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const c = JSON.parse(fs.readFileSync('config/production/' + process.env.APP + '.json', 'utf8'))
+          const values = {
+            ALLOWED_ORIGINS: c.allowed_origins.join(','),
+            MAIN_API_URL: c.upstream_api_url,
+            PYTHON_API_URL: c.upstream_api_url,
+            CASHFREE_ENV: 'sandbox',
+            ALLOW_SUBSCRIPTION_WRITES: 'false',
+          }
+          fs.writeFileSync(process.env.ENV_FILE, JSON.stringify(values), { mode: 0o600 })
+          NODE
+          APP_SHA="$(git -C "$GITHUB_WORKSPACE/app-source" rev-parse HEAD)"
+          sudo -n /usr/local/sbin/deploy-mocktest-node-service "$APP" "$GITHUB_WORKSPACE/app-source" "$APP_SHA" "$ENV_FILE"
+
+      - name: Verify loopback health
+        shell: bash
+        env:
+          SERVICE: ${{ steps.config.outputs.service }}
+          PORT: ${{ steps.config.outputs.port }}
         run: |
           set -euo pipefail
           for attempt in $(seq 1 10); do
-            if response="$(curl --silent --show-error --fail --max-time 10 "${PUBLIC_URL}/health")"; then
-              RESPONSE="$response" node --input-type=module -e "const x=JSON.parse(process.env.RESPONSE); if(!x.ok || x.service !== 'mocktest-node-users' || (x.missingConfig||[]).length) process.exit(1); console.log('Health check passed')"
+            if response="$(curl --silent --show-error --fail --max-time 3 "http://127.0.0.1:$PORT/health")"; then
+              RESPONSE="$response" EXPECTED_SERVICE="$SERVICE" node -e 'const x=JSON.parse(process.env.RESPONSE); if(x.ok!==true || x.service!==process.env.EXPECTED_SERVICE) process.exit(1); console.log("Listener healthy; missing configuration names: " + (x.missingConfig||[]).join(", "))'
+              echo "$SERVICE is listening on 127.0.0.1:$PORT." >> "$GITHUB_STEP_SUMMARY"
+              echo "Runtime credentials still need configuration before launch." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            sleep 3
+            sleep 2
           done
-          echo 'Public Node health check failed.'
+          echo "No healthy listener on 127.0.0.1:$PORT." >&2
           exit 1

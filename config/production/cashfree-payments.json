@@ -14,7 +14,8 @@
   "listen_host": "127.0.0.1",
   "listen_port": 4003,
   "public_url": "https://pay.arkaserve.com",
-  "upstream_api_url": "https://api.arkaserve.com",
+  "upstream_api_url": "http://127.0.0.1:8001",
+  "allowed_origins": ["https://prep.arkaserve.com"],
   "secret_refs": {
     "SUPABASE_SECRET_KEY": "CASHFREE_PAYMENTS_SUPABASE_SECRET_KEY",
     "CA_API_ADMIN_KEY": "CASHFREE_PAYMENTS_CA_API_ADMIN_KEY",
