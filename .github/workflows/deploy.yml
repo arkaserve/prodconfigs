@@ -81,15 +81,21 @@ jobs:
         shell: bash
         env:
           APP: ${{ inputs.app }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
           set -euo pipefail
+          test -n "$SUPABASE_SECRET_KEY"
           ENV_FILE="$RUNNER_TEMP/node-service-env.json"
           export ENV_FILE
           trap 'rm -f "$ENV_FILE"' EXIT
           node --input-type=module <<'NODE'
           import fs from 'node:fs'
           const c = JSON.parse(fs.readFileSync('config/production/' + process.env.APP + '.json', 'utf8'))
+          if (!c.supabase_url?.startsWith('https://') || !c.supabase_publishable_key?.startsWith('sb_publishable_')) throw new Error('Invalid Supabase project configuration')
           const values = {
+            SUPABASE_URL: c.supabase_url,
+            SUPABASE_PUBLISHABLE_KEY: c.supabase_publishable_key,
+            SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
             ALLOWED_ORIGINS: c.allowed_origins.join(','),
             MAIN_API_URL: c.upstream_api_url,
             PYTHON_API_URL: c.upstream_api_url,

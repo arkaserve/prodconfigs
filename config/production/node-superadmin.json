@@ -35,5 +35,7 @@
     "SUPER_ADMIN_EMAILS": "NODE_SUPERADMIN_SUPER_ADMIN_EMAILS",
     "ALLOWED_ORIGINS": "NODE_SUPERADMIN_ALLOWED_ORIGINS",
     "SUPABASE_URL": "NODE_SUPERADMIN_SUPABASE_URL"
-  }
+  },
+  "supabase_url": "https://akumbbnjqnimfiqjcnve.supabase.co",
+  "supabase_publishable_key": "sb_publishable_mUtXfwIGBg9tRKMnI7wPFA_XDFF77wq"
 }
