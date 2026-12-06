@@ -37,4 +37,14 @@ jobs:
               exit 1
             fi
           done
+          python_code="$(curl -sS --max-time 10 --resolve api.arkaserve.com:443:127.0.0.1 -o /dev/null -w '%{http_code}' 'https://api.arkaserve.com/users/api/python/')"
+          if [[ "$python_code" != 200 ]]; then
+            echo "Python API gateway root returned $python_code" >&2
+            exit 1
+          fi
+          protected_code="$(curl -sS --max-time 10 --resolve api.arkaserve.com:443:127.0.0.1 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' 'https://api.arkaserve.com/users/api/python/tests/generate')"
+          if [[ "$protected_code" != 401 ]]; then
+            echo "Python API allowed unauthenticated test generation: $protected_code" >&2
+            exit 1
+          fi
           systemctl is-active --quiet caddy
