@@ -6,6 +6,12 @@ api.arkaserve.com {
         X-Content-Type-Options "nosniff"
     }
 
+    # The exam API validates Supabase JWTs itself. Keep Gunicorn on loopback;
+    # expose it only through this HTTPS gateway at the frontend's configured path.
+    handle_path /users/api/python/* {
+        reverse_proxy 127.0.0.1:8001
+    }
+
     @users path /users /users/*
     handle @users {
         uri strip_prefix /users
