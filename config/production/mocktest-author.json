@@ -5,7 +5,7 @@
   "default_ref": "main",
   "hosting": "vercel",
   "deployment_state": "workflow-enabled-domain-and-api-verification-pending",
-  "public_url": "https://author.prep.arkaserve.com",
+  "public_url": "https://author.arkaserve.com",
   "vercel_team": "arkaserve2",
   "vercel_project": "mocktest-author",
   "workflow": ".github/workflows/deploy-vercel-production.yml",
