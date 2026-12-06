@@ -83,10 +83,15 @@ jobs:
           APP: ${{ inputs.app }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           AUTH_STATE_SECRET: ${{ secrets.AUTH_STATE_SECRET }}
+          CASHFREE_APP_ID: ${{ inputs.app == 'cashfree-payments' && secrets.CASHFREE_APP_ID || '' }}
+          CASHFREE_SECRET_KEY: ${{ inputs.app == 'cashfree-payments' && secrets.CASHFREE_SECRET_KEY || '' }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_SECRET_KEY"
           test -n "$AUTH_STATE_SECRET"
+          if [[ "$APP" == cashfree-payments ]] && [[ -n "$CASHFREE_APP_ID" || -n "$CASHFREE_SECRET_KEY" ]]; then
+            test -n "$CASHFREE_APP_ID" && test -n "$CASHFREE_SECRET_KEY" || { echo 'Set both Cashfree production secrets together.' >&2; exit 1; }
+          fi
           ENV_FILE="$RUNNER_TEMP/node-service-env.json"
           export ENV_FILE
           trap 'rm -f "$ENV_FILE"' EXIT
@@ -94,6 +99,10 @@ jobs:
           import fs from 'node:fs'
           const c = JSON.parse(fs.readFileSync('config/production/' + process.env.APP + '.json', 'utf8'))
           if (!c.supabase_url?.startsWith('https://') || !c.supabase_publishable_key?.startsWith('sb_publishable_')) throw new Error('Invalid Supabase project configuration')
+          const paymentApp = process.env.APP === 'cashfree-payments'
+          const paymentEnvironment = c.cashfree_environment || 'sandbox'
+          if (paymentApp && !['sandbox', 'production'].includes(paymentEnvironment)) throw new Error('Invalid Cashfree environment')
+          if (paymentApp && typeof c.allow_subscription_writes !== 'boolean') throw new Error('Set allow_subscription_writes in the Cashfree manifest')
           const values = {
             SUPABASE_URL: c.supabase_url,
             SUPABASE_PUBLISHABLE_KEY: c.supabase_publishable_key,
@@ -102,8 +111,9 @@ jobs:
             ALLOWED_ORIGINS: c.allowed_origins.join(','),
             MAIN_API_URL: c.upstream_api_url,
             PYTHON_API_URL: c.upstream_api_url,
-            CASHFREE_ENV: 'sandbox',
-            ALLOW_SUBSCRIPTION_WRITES: 'false',
+            CASHFREE_ENV: paymentApp ? paymentEnvironment : 'sandbox',
+            ALLOW_SUBSCRIPTION_WRITES: paymentApp && c.allow_subscription_writes ? 'true' : 'false',
+            ...(paymentApp ? { CASHFREE_APP_ID: process.env.CASHFREE_APP_ID, CASHFREE_SECRET_KEY: process.env.CASHFREE_SECRET_KEY } : {}),
           }
           fs.writeFileSync(process.env.ENV_FILE, JSON.stringify(values), { mode: 0o600 })
           NODE

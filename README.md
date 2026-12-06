@@ -14,23 +14,27 @@ handoff/          # credential-free API collections
 
 Apps: `mocktest-user`, `mocktest-author`, `mocktest-superadmin` (Vercel frontends); `python-api`, `node-users`, `node-author`, `node-superadmin`, and `cashfree-payments` (OCI backend services).
 
-The intended production payment origin is `https://pay.arkaserve.com`. The user frontend sends payment calls to that origin plus `/api/payments/...`; the standalone payment service listens on loopback port `4003`. The intended local service ports are Node users `4000`, Node author `4001`, Node super-admin `4002`, Cashfree payments `4003`, and Python API `8001`. Nginx/DNS routing is not yet verified, so these values describe the target layout only.
+The production payment origin is `https://pay.arkaserve.com`. The user frontend sends payment calls to that origin plus `/api/payments/...`; the standalone payment service listens on loopback port `4003`. Node users, author, super-admin and Python listen on loopback ports `4000`, `4001`, `4002` and `8001`. Caddy routes `api.arkaserve.com/users`, `/author`, `/superadmin` and `/users/api/python` to those services. Cloudflare uses Full (Strict) TLS to the OCI origin.
 
 ## Secret source and rotation
 
-Backend manifests use `secret_refs` / `variable_refs`. The right-hand side is the exact secret or variable name expected in the matching `production` or `development` GitHub Environment. Put credentials in `arkaserve/prodconfigs` → Settings → Environments → the matching environment. OCI deployments must transfer values from the protected Action environment to the VM through a restrictive temporary file/secret mechanism and remove temporary material after deploy. Never commit `.env`, private keys, Supabase secret/service-role keys, JWT signing keys, Cashfree credentials, or AI provider keys.
+Backend manifests use `secret_refs` / `variable_refs`. The right-hand side names the protected environment setting. Put credentials in `arkaserve/prodconfigs` → Settings → Environments → `production`. The OCI Action passes values to the VM through a restrictive temporary file and removes it after deploy. Never commit `.env`, private keys, Supabase secret/service-role keys, JWT signing keys, Cashfree credentials, or AI provider keys.
 
 Vercel access credentials are scoped to each frontend repository's `production` environment because those app workflows execute in those repositories. They are the encrypted secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`; do not put the token in this repo. Rotate the token in each frontend repository's production environment. The Supabase publishable key in the user frontend manifest is intentionally public and is embedded in browser code; it grants no admin access. Supabase secret keys must only be used server-side.
 
 ## Deployment status
 
-The three frontend production manifests match their manually dispatched Vercel workflows. They were deployed successfully by GitHub Actions, but custom domain, API reachability, and end-to-end login still require separate verification. Development frontend entries are templates; development Vercel projects/workflows are not configured.
+The three frontend production manifests match their manually dispatched Vercel workflows. Their custom domains return HTTPS 200. The user frontend Google login was verified with a super-admin account. Development frontend entries are templates; development Vercel projects/workflows are not configured.
 
-The existing central OCI workflow currently deploys only `node-users`. Python has an existing OCI helper/service, but this repository has not completed runtime secret migration for it. The `node-author`, `node-superadmin`, and `cashfree-payments` manifests are configuration contracts only; their OCI deploy workflows, runner access, routes, and health checks are not verified. Do not dispatch them as if they were deploy-ready.
+The central OCI workflow deploys all four Node services with a `prodconfigs`-scoped runner. Their public `/health` routes return 200. Python remains on its existing Gunicorn service and is routed through Caddy; its `/questions/count` route returns 200 and an anonymous `/tests/generate` request returns 401. Python runtime secrets are still managed by its existing service rather than this workflow. Author and super-admin health report missing `MAIN_API_ADMIN_KEY`.
 
-The production runner currently exists only in the `mocktest-engine` repository; `prodconfigs` and the Node/Cashfree repositories have no runner. The production VM uses Ubuntu 22.04. OCI's Run Command plugin did not become active on that image, so deploy workflows must use a properly scoped self-hosted GitHub Actions runner rather than assuming OCI Run Command or direct SSH.
+The production VM uses Ubuntu 22.04 and has a self-hosted runner scoped to `prodconfigs`. Application repositories do not receive this runner.
 
-Production API URLs are intended routing values, not a guarantee that DNS/proxy routes are live. The API DNS/proxy and OCI services must be verified before exposing the frontends as end-to-end ready. OCI is the only cloud deployment target; no AWS/EC2 deployment is configured here.
+Production API and payment hostnames route through Cloudflare to OCI. OCI is the only backend cloud target; no AWS/EC2 deployment is configured here. Payment checkout remains disabled until Cashfree credentials, database schema and subscription activation have been checked.
+
+## Enable Cashfree later
+
+The frontend already calls `https://pay.arkaserve.com/api/payments/cashfree/*`. In this repository's protected `production` GitHub Environment, set both `CASHFREE_APP_ID` and `CASHFREE_SECRET_KEY`. These are environment secrets, not JSON file contents. Set `cashfree_environment` in `config/production/cashfree-payments.json` to `sandbox` for sandbox credentials or `production` for live credentials. After confirming the Cashfree schema in Supabase and a sandbox checkout, set `allow_subscription_writes` to `true` in that file. Merge the config to `main`, then run **Start OCI Node listeners** with app `cashfree-payments`, source ref `main`, confirm `deploy`. The service returns 503 for checkout while credentials or the writes flag are missing. The GitHub Action rejects a single Cashfree credential without its pair.
 
 ## Manual deployment
 
