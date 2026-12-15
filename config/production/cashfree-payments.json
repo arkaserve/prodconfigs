@@ -14,8 +14,8 @@
   "listen_host": "127.0.0.1",
   "listen_port": 4003,
   "public_url": "https://pay.arkaserve.com",
-  "cashfree_environment": "sandbox",
-  "allow_subscription_writes": false,
+  "cashfree_environment": "production",
+  "allow_subscription_writes": true,
   "upstream_api_url": "http://127.0.0.1:8001",
   "allowed_origins": ["https://prep.arkaserve.com"],
   "secret_refs": {
