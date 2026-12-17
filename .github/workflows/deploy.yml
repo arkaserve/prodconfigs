@@ -102,6 +102,7 @@ jobs:
           const paymentApp = process.env.APP === 'cashfree-payments'
           const paymentEnvironment = c.cashfree_environment || 'sandbox'
           if (paymentApp && !['sandbox', 'production'].includes(paymentEnvironment)) throw new Error('Invalid Cashfree environment')
+          if (paymentApp && c.payment_test_users !== undefined && !(Array.isArray(c.payment_test_users) && c.payment_test_users.every((x) => typeof x === 'string'))) throw new Error('payment_test_users must be a list of emails or user ids')
           if (paymentApp && typeof c.allow_subscription_writes !== 'boolean') throw new Error('Set allow_subscription_writes in the Cashfree manifest')
           const values = {
             SUPABASE_URL: c.supabase_url,
@@ -110,9 +111,11 @@ jobs:
             AUTH_STATE_SECRET: process.env.AUTH_STATE_SECRET,
             ALLOWED_ORIGINS: c.allowed_origins.join(','),
             MAIN_API_URL: c.upstream_api_url,
+            ...(c.public_url ? { PUBLIC_URL: c.public_url } : {}),
             PYTHON_API_URL: c.upstream_api_url,
             CASHFREE_ENV: paymentApp ? paymentEnvironment : 'sandbox',
             ALLOW_SUBSCRIPTION_WRITES: paymentApp && c.allow_subscription_writes ? 'true' : 'false',
+            ...(paymentApp ? { PAYMENT_TEST_USERS: (c.payment_test_users || []).join(',') } : {}),
             ...(paymentApp ? { CASHFREE_APP_ID: process.env.CASHFREE_APP_ID, CASHFREE_SECRET_KEY: process.env.CASHFREE_SECRET_KEY } : {}),
           }
           fs.writeFileSync(process.env.ENV_FILE, JSON.stringify(values), { mode: 0o600 })
