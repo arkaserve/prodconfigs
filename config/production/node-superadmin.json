@@ -1,5 +1,6 @@
 {
   "app": "node-superadmin",
+  "allow_subscription_writes": true,
   "environment": "production",
   "repository": "arkaserve/mocktest-node-superadmin",
   "default_ref": "main",

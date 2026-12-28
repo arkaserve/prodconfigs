@@ -114,7 +114,7 @@ jobs:
             ...(c.public_url ? { PUBLIC_URL: c.public_url } : {}),
             PYTHON_API_URL: c.upstream_api_url,
             CASHFREE_ENV: paymentApp ? paymentEnvironment : 'sandbox',
-            ALLOW_SUBSCRIPTION_WRITES: paymentApp && c.allow_subscription_writes ? 'true' : 'false',
+            ALLOW_SUBSCRIPTION_WRITES: (paymentApp || process.env.APP === 'node-superadmin') && c.allow_subscription_writes === true ? 'true' : 'false',
             ...(paymentApp ? { PAYMENT_TEST_USERS: (c.payment_test_users || []).join(',') } : {}),
             ...(paymentApp ? { CASHFREE_APP_ID: process.env.CASHFREE_APP_ID, CASHFREE_SECRET_KEY: process.env.CASHFREE_SECRET_KEY } : {}),
           }
